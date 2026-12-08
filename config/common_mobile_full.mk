@@ -25,10 +25,6 @@ PRODUCT_PACKAGES += \
 endif
 endif
 
-# Extra cmdline tools
-PRODUCT_PACKAGES += \
-    zstd
-
 # Fonts
 ifeq ($(LINEAGE_BUILD),true)
 PRODUCT_PACKAGES += \
