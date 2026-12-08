@@ -1024,3 +1024,121 @@ function build_kernel() {
     chmod -x "${target_kernel_dir}/"*
     echo "Kernel build output copied to ${target_kernel_dir}/"
 }
+
+function _ensure_host_n2() {
+    local T="$1"
+    local out_dir="$2"
+    local n2_src="${T}/build/n2"
+    if [ ! -f "${n2_src}/Cargo.toml" ]; then
+        return 0
+    fi
+    local n2_bin="${out_dir}/host/linux-x86/bin/n2"
+    local need_build=0
+    if [ ! -x "${n2_bin}" ]; then
+        need_build=1
+    elif [ -n "$(find "${n2_src}" -maxdepth 4 -not -path '*/target/*' -not -path '*/.git/*' -type f \( -name '*.rs' -o -name '*.proto' -o -name 'Cargo.toml' -o -name 'Cargo.lock' \) -newer "${n2_bin}" 2>/dev/null | head -n 1)" ]; then
+        need_build=1
+    fi
+    if [ "${need_build}" -eq 0 ]; then
+        return 0
+    fi
+    local rust_bin_dir=""
+    local candidate
+    for candidate in $(ls -d "${T}/prebuilts/rust-toolchain/linux-x86"/*/bin 2>/dev/null | sort -V); do
+        if [ -x "${candidate}/cargo" ] && [ -x "${candidate}/rustc" ]; then
+            rust_bin_dir="${candidate}"
+        fi
+    done
+    local cargo_bin=""
+    local rustc_bin=""
+    if [ -n "${rust_bin_dir}" ]; then
+        cargo_bin="${rust_bin_dir}/cargo"
+        rustc_bin="${rust_bin_dir}/rustc"
+    else
+        cargo_bin="$(command -v cargo || true)"
+        rustc_bin="$(command -v rustc || true)"
+    fi
+    if [ ! -x "${cargo_bin}" ]; then
+        echo "Rust toolchain not found for building n2" >&2
+        return 1
+    fi
+    local target_dir="${out_dir}/uni/n2-target"
+    mkdir -p "$(dirname "${n2_bin}")"
+    if [ -n "${rust_bin_dir}" ]; then
+        (cd "${n2_src}" && PATH="${rust_bin_dir}:${PATH}" RUSTC="${rustc_bin}" "${cargo_bin}" build --release --manifest-path "${n2_src}/Cargo.toml" --target-dir "${target_dir}") || return $?
+    else
+        (cd "${n2_src}" && "${cargo_bin}" build --release --manifest-path "${n2_src}/Cargo.toml" --target-dir "${target_dir}") || return $?
+    fi
+    local staged="${n2_bin}.tmp"
+    cp -f "${target_dir}/release/n2" "${staged}" || return $?
+    if command -v strip >/dev/null 2>&1; then
+        strip "${staged}" 2>/dev/null || true
+    fi
+    chmod 755 "${staged}" && mv -f "${staged}" "${n2_bin}" || return $?
+    rm -rf "${target_dir}"
+}
+
+function n2() {
+    local T=$(gettop)
+    if [ ! "$T" ]; then
+        echo "Couldn't locate the top of the tree. Try setting TOP." >&2
+        return 1
+    fi
+    local out_dir="${OUT_DIR:-${T}/out}"
+    if [[ "${out_dir}" != /* ]]; then
+        out_dir="${T}/${out_dir}"
+    fi
+    _ensure_host_n2 "${T}" "${out_dir}" || return $?
+    local n2_bin="${out_dir}/host/linux-x86/bin/n2"
+    if [ ! -x "${n2_bin}" ]; then
+        n2_bin="${T}/prebuilts/bktoolbox/linux-x86/bin/n2"
+    fi
+    if [ ! -x "${n2_bin}" ]; then
+        n2_bin="${T}/prebuilts/build-tools/linux-x86/bin/n2"
+    fi
+    "${n2_bin}" "$@"
+}
+
+function uni() {
+    local T=$(gettop)
+    if [ ! "$T" ]; then
+        echo "Couldn't locate the top of the tree. Try setting TOP." >&2
+        return 1
+    fi
+    local out_dir="${OUT_DIR:-${T}/out}"
+    if [[ "${out_dir}" != /* ]]; then
+        out_dir="${T}/${out_dir}"
+    fi
+    local uni_src="${T}/build/uni"
+    local prebuilt_uni="${T}/prebuilts/bktoolbox/linux-x86/bin/uni"
+    if [ -f "${uni_src}/go.mod" ]; then
+        _ensure_host_n2 "${T}" "${out_dir}" || return $?
+        local uni_bin="${out_dir}/host/linux-x86/bin/uni"
+        local go_bin="${T}/prebuilts/go/linux-x86/bin/go"
+        if [ ! -x "${go_bin}" ]; then
+            go_bin="$(command -v go || true)"
+        fi
+        if [ ! -x "${go_bin}" ]; then
+            echo "Go toolchain not found for building uni" >&2
+            return 1
+        fi
+        local need_build=0
+        if [ ! -x "${uni_bin}" ]; then
+            need_build=1
+        elif [ -n "$(find "${uni_src}" -type f \( -name '*.go' -o -name 'go.mod' \) -newer "${uni_bin}" 2>/dev/null | head -n 1)" ]; then
+            need_build=1
+        fi
+        if [ "${need_build}" -eq 1 ]; then
+            mkdir -p "$(dirname "${uni_bin}")"
+            (cd "${uni_src}" && "${go_bin}" build -o "${uni_bin}" ./cmd/uni) || return $?
+        fi
+        "${uni_bin}" "$@"
+        return $?
+    fi
+    if [ -x "${prebuilt_uni}" ]; then
+        "${prebuilt_uni}" "$@"
+        return $?
+    fi
+    echo "uni not found at ${prebuilt_uni} or ${uni_src}" >&2
+    return 1
+}
