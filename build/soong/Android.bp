@@ -37,7 +37,7 @@ lineage_generator {
          "elif [ -n \"$(TARGET_BOARD_KERNEL_HEADERS)\" ]; then " +
          "    mkdir -p $(KERNEL_BUILD_OUT_PREFIX)$(genDir)/usr/include; " +
          "    for dir in $(TARGET_BOARD_KERNEL_HEADERS); do " +
-         "        if [ -d \"$$dir\" ]; then cp -a \"$$dir/.\" $(KERNEL_BUILD_OUT_PREFIX)$(genDir)/usr/include/; fi; " +
+         "        if [ -d \"$$$$dir\" ]; then cp -a \"$$$$dir/.\" $(KERNEL_BUILD_OUT_PREFIX)$(genDir)/usr/include/; fi; " +
          "    done; " +
          "fi)",
 
