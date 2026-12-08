@@ -1025,6 +1025,15 @@ function build_kernel() {
     echo "Kernel build output copied to ${target_kernel_dir}/"
 }
 
+function omt() {
+    local T=$(gettop)
+    if [ ! "$T" ]; then
+        echo "Couldn't locate the top of the tree. Try setting TOP." >&2
+        return 1
+    fi
+    "${T}/tools/ohmytool/omt" "$@"
+}
+
 function _ensure_host_n2() {
     local T="$1"
     local out_dir="$2"
