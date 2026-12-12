@@ -267,10 +267,10 @@ CUSTOM_LOCALES += \
     fur_IT \
     nn_NO
 
+ifeq ($(LINEAGE_BUILD),true)
 PRODUCT_EXTRA_RECOVERY_KEYS += \
     vendor/lineage/build/target/product/security/lineage
 
-ifeq ($(LINEAGE_BUILD),true)
 include vendor/lineage/config/version.mk
 endif
 
