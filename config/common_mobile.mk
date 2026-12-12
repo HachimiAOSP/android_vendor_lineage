@@ -84,7 +84,10 @@ PRODUCT_ARTIFACT_PATH_REQUIREMENT_ALLOWED_LIST += \
     system/etc/textclassifier/textclassifier.universal.model
 
 # Themes
+ifeq ($(LINEAGE_BUILD),true)
+PRODUCT_PACKAGES += LineageBlackTheme
+endif
+
 PRODUCT_PACKAGES += \
-    LineageBlackTheme \
     ThemePicker \
     ThemesStub
