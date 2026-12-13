@@ -1134,7 +1134,7 @@ function uni() {
         local need_build=0
         if [ ! -x "${uni_bin}" ]; then
             need_build=1
-        elif [ -n "$(find "${uni_src}" -type f \( -name '*.go' -o -name 'go.mod' \) -newer "${uni_bin}" 2>/dev/null | head -n 1)" ]; then
+        elif [ -n "$(find -H "${uni_src}" -type f \( -name '*.go' -o -name 'go.mod' \) -newer "${uni_bin}" 2>/dev/null | head -n 1)" ]; then
             need_build=1
         fi
         if [ "${need_build}" -eq 1 ]; then
